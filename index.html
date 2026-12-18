@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="座標轉換">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>三種座標格式獨立轉換工具（雙欄輸出）</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    background-color: #f1f5f9;
+    color: #1e293b;
+    margin: 0;
+    padding: 20px;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+  }
+  h2 {
+    margin-top: 0;
+    margin-bottom: 6px;
+    color: #0f172a;
+  }
+  p.sub {
+    margin-top: 0;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    color: #64748b;
+  }
+  textarea {
+    width: 100%;
+    height: 130px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toolbar-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #475569;
+  }
+  button {
+    padding: 9px 15px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  button:hover {
+    opacity: 0.9;
+  }
+  .btn-dd { background: #2563eb; color: #fff; }
+  .btn-dmm { background: #7c3aed; color: #fff; }
+  .btn-twd { background: #0d9488; color: #fff; }
+  .btn-sub { background: #e2e8f0; color: #334155; }
+  .btn-copy { background: #10b981; color: #fff; margin-left: auto; }
+  
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    margin-bottom: 8px;
+  }
+  .result-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  th, td {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  th {
+    background: #f8fafc;
+    color: #334155;
+  }
+  .clickable {
+    cursor: pointer;
+    font-family: Consolas, Monaco, monospace;
+    color: #0f172a;
+  }
+  .clickable:hover {
+    background-color: #eff6ff;
+    color: #2563eb;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    border-radius: 4px;
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    display: none;
+  }
+
+  /* 手機／平板版介面 */
+  * { -webkit-tap-highlight-color: transparent; }
+  body { padding: max(12px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom)); }
+  .container { max-width: 960px; padding: clamp(16px, 3vw, 24px); border-radius: 14px; }
+  textarea { min-height: 150px; font-size: 16px; line-height: 1.5; }
+  button { min-height: 44px; touch-action: manipulation; }
+  .toolbar button { flex: 1 1 auto; }
+  .btn-copy { margin-left: 0; }
+  .result-header { gap: 10px; flex-wrap: wrap; }
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 650px; }
+  td, th { overflow-wrap: anywhere; }
+  #toast { right: 12px; left: 12px; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; z-index: 10; }
+  @media (max-width: 600px) {
+    body { padding-left: 10px; padding-right: 10px; }
+    .container { padding: 16px 12px; border-radius: 12px; }
+    h2 { font-size: 1.2rem; line-height: 1.4; }
+    p.sub { font-size: .88rem; line-height: 1.55; }
+    .toolbar { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .toolbar-label { margin-bottom: 2px; }
+    .toolbar button { width: 100%; min-height: 48px; font-size: .96rem; }
+    .toolbar[style] { margin-top: 10px !important; }
+    .result-title { font-size: .98rem; }
+    table { font-size: .85rem; }
+    th, td { padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>三種座標格式獨立轉換工具（雙欄輸出）</h2>
+  <p class="sub">貼上任意一種座標（支援從 Excel 單欄或雙欄直接複製貼上），點擊下方按鈕即可拆成兩欄輸出與複製。</p>
+
+  <textarea id="inputBox" placeholder="請貼上座標，一行一組..."></textarea>
+
+  <div class="toolbar">
+    <span class="toolbar-label">轉換目標：</span>
+    <button class="btn-dd" onclick="convertTo('DD')">轉為 WGS84 十進位</button>
+    <button class="btn-dmm" onclick="convertTo('DMM')">轉為 度分格式 (DMM)</button>
+    <button class="btn-twd" onclick="convertTo('TWD97')">轉為 TWD97 二度分帶</button>
+  </div>
+
+  <div class="toolbar" style="margin-top: 8px;">
+    <button class="btn-sub" onclick="fillDemo()">填入測試範例</button>
+    <button class="btn-sub" onclick="clearBox()">清空</button>
+    <button class="btn-copy" onclick="copyResultsTwoCols()">一鍵複製兩欄結果 (直接貼回 Excel 兩欄)</button>
+  </div>
+
+  <div class="result-header">
+    <span class="result-title" id="targetLabel">轉換結果</span>
+  </div>
+
+  <div class="table-wrap">
+    <table id="outTable">
+      <thead>
+        <tr>
+          <th style="width: 130px;">辨識來源</th>
+          <th>原始輸入</th>
+          <th id="col1Header">欄位 1（點擊可單格複製）</th>
+          <th id="col2Header">欄位 2（點擊可單格複製）</th>
+        </tr>
+      </thead>
+      <tbody id="outBody">
+        <tr><td colspan="4" style="text-align:center; color:#94a3b8;">請輸入座標並點選上方任一轉換按鈕</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const a = 6378137.0;
+const b = 6356752.314245;
+const lon0 = 121 * Math.PI / 180;
+const k0 = 0.9999;
+const dx = 250000;
+const dy = 0;
+const e = Math.sqrt(1 - (b * b) / (a * a));
+const e2 = (e * e) / (1 - e * e);
+
+function latLonToTWD97(latDeg, lonDeg) {
+  const lat = latDeg * Math.PI / 180;
+  const lon = lonDeg * Math.PI / 180;
+  const n = (a - b) / (a + b);
+  const nu = a / Math.sqrt(1 - Math.pow(e * Math.sin(lat), 2));
+  const p = lon - lon0;
+
+  const A = a * (1 - n + (5 / 4) * (n * n - Math.pow(n, 3)) + (81 / 64) * (Math.pow(n, 4) - Math.pow(n, 5)));
+  const B = (3 * a * n / 2) * (1 - n + (7 / 8) * (n * n - Math.pow(n, 3)) + (55 / 64) * (Math.pow(n, 4) - Math.pow(n, 5)));
+  const C = (15 * a * n * n / 16) * (1 - n + (3 / 4) * (n * n - Math.pow(n, 3)));
+  const D = (35 * a * Math.pow(n, 3) / 48) * (1 - n + (11 / 16) * (n * n - Math.pow(n, 3)));
+  const E = (315 * a * Math.pow(n, 4) / 51) * (1 - n);
+
+  const S = A * lat - B * Math.sin(2 * lat) + C * Math.sin(4 * lat) - D * Math.sin(6 * lat) + E * Math.sin(8 * lat);
+  const K1 = S * k0;
+  const K2 = k0 * nu * Math.sin(2 * lat) / 4;
+  const K3 = (k0 * nu * Math.sin(lat) * Math.pow(Math.cos(lat), 3) / 24) * (5 - Math.pow(Math.tan(lat), 2) + 9 * e2 * Math.pow(Math.cos(lat), 2) + 4 * Math.pow(e2, 2) * Math.pow(Math.cos(lat), 4));
+  const y = K1 + K2 * p * p + K3 * Math.pow(p, 4) + dy;
+
+  const K4 = k0 * nu * Math.cos(lat);
+  const K5 = (k0 * nu * Math.pow(Math.cos(lat), 3) / 6) * (1 - Math.pow(Math.tan(lat), 2) + e2 * Math.pow(Math.cos(lat), 2));
+  const x = K4 * p + K5 * Math.pow(p, 3) + dx;
+
+  return { x: x, y: y };
+}
+
+function twd97ToLatLon(x, y) {
+  x -= dx;
+  y -= dy;
+  const M = y / k0;
+  const mu = M / (a * (1.0 - Math.pow(e, 2) / 4.0 - 3 * Math.pow(e, 4) / 64.0 - 5 * Math.pow(e, 6) / 256.0));
+  const e1 = (1.0 - Math.sqrt(1.0 - Math.pow(e, 2))) / (1.0 + Math.sqrt(1.0 - Math.pow(e, 2)));
+
+  const J1 = (3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32.0);
+  const J2 = (21 * Math.pow(e1, 2) / 16 - 55 * Math.pow(e1, 4) / 32.0);
+  const J3 = (151 * Math.pow(e1, 3) / 96.0);
+  const J4 = (1097 * Math.pow(e1, 4) / 512.0);
+  const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
+
+  const C1 = e2 * Math.pow(Math.cos(fp), 2);
+  const T1 = Math.pow(Math.tan(fp), 2);
+  const R1 = a * (1 - Math.pow(e, 2)) / Math.pow(1 - Math.pow(e, 2) * Math.pow(Math.sin(fp), 2), 1.5);
+  const N1 = a / Math.sqrt(1 - Math.pow(e, 2) * Math.pow(Math.sin(fp), 2));
+  const D = x / (N1 * k0);
+
+  const Q1 = N1 * Math.tan(fp) / R1;
+  const Q2 = (D * D / 2.0);
+  const Q3 = (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * e2) * Math.pow(D, 4) / 24.0;
+  const Q4 = (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 3 * C1 * C1 - 252 * e2) * Math.pow(D, 6) / 720.0;
+  const lat = fp - Q1 * (Q2 - Q3 + Q4);
+
+  const Q5 = D;
+  const Q6 = (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6;
+  const Q7 = (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * e2 + 24 * T1 * T1) * Math.pow(D, 5) / 120.0;
+  const lon = lon0 + (Q5 - Q6 + Q7) / Math.cos(fp);
+
+  return { lat: lat * 180 / Math.PI, lon: lon * 180 / Math.PI };
+}
+
+function formatDMMTwoCols(lat, lon) {
+  const latDir = lat >= 0 ? 'N' : 'S';
+  const lonDir = lon >= 0 ? 'E' : 'W';
+  const aLat = Math.abs(lat);
+  const aLon = Math.abs(lon);
+  const latD = Math.floor(aLat);
+  const latM = ((aLat - latD) * 60).toFixed(5).padStart(8, '0');
+  const lonD = Math.floor(aLon);
+  const lonM = ((aLon - lonD) * 60).toFixed(5).padStart(8, '0');
+  return {
+    col1: latD + "°" + latM + "'" + latDir,
+    col2: lonD + "°" + lonM + "'" + lonDir
+  };
+}
+
+function parseInput(line) {
+  const s = line.trim();
+  if (!s) return null;
+
+  // 1. 判斷 DMM (含 ° 符號)
+  if (s.includes('°')) {
+    const regex = /(\d+(?:\.\d+)?)\s*°\s*(\d+(?:\.\d+)?)\s*['′]?\s*([NSEWnsew])?/g;
+    const matches = [...s.matchAll(regex)];
+    if (matches.length >= 2) {
+      const p1 = parseFloat(matches[0][1]) + parseFloat(matches[0][2]) / 60;
+      const d1 = (matches[0][3] || '').toUpperCase();
+      const p2 = parseFloat(matches[1][1]) + parseFloat(matches[1][2]) / 60;
+      const d2 = (matches[1][3] || '').toUpperCase();
+
+      let lat, lon;
+      if (d1 === 'E' || d1 === 'W' || p1 > 90) {
+        lon = (d1 === 'W') ? -p1 : p1;
+        lat = (d2 === 'S') ? -p2 : p2;
+      } else {
+        lat = (d1 === 'S') ? -p1 : p1;
+        lon = (d2 === 'W') ? -p2 : p2;
+      }
+      return { lat: lat, lon: lon, label: '度分 DMM' };
+    }
+  }
+
+  // 2. 判斷純數字 (十進位 或 TWD97)
+  const nums = s.split(/[\s,，\t]+/).map(Number).filter(n => !isNaN(n));
+  if (nums.length >= 2) {
+    const n1 = nums[0], n2 = nums[1];
+    if (n1 > 100000 && n2 > 2000000) {
+      const res = twd97ToLatLon(n1, n2);
+      return { lat: res.lat, lon: res.lon, label: 'TWD97 (X, Y)' };
+    }
+    if (n2 > 100000 && n1 > 2000000) {
+      const res = twd97ToLatLon(n2, n1);
+      return { lat: res.lat, lon: res.lon, label: 'TWD97 (Y, X)' };
+    }
+    if (Math.abs(n1) <= 180 && Math.abs(n2) <= 180) {
+      if (Math.abs(n1) > 90 || (n1 > 100 && n2 < 90)) {
+        return { lat: n2, lon: n1, label: '十進位 (經, 緯)' };
+      } else {
+        return { lat: n1, lon: n2, label: '十進位 (緯, 經)' };
+      }
+    }
+  }
+  return { err: true };
+}
+
+function convertTo(mode) {
+  const lines = document.getElementById('inputBox').value.split(/\r?\n/).filter(l => l.trim() !== '');
+  const tbody = document.getElementById('outBody');
+  const col1Header = document.getElementById('col1Header');
+  const col2Header = document.getElementById('col2Header');
+  const targetLabel = document.getElementById('targetLabel');
+
+  const meta = {
+    'DD': { title: 'WGS84 十進位', h1: '經度 (Longitude)', h2: '緯度 (Latitude)' },
+    'DMM': { title: '度分格式 (DMM)', h1: '緯度 (DMM)', h2: '經度 (DMM)' },
+    'TWD97': { title: 'TWD97 二度分帶', h1: 'X 座標 (Easting)', h2: 'Y 座標 (Northing)' }
+  };
+
+  targetLabel.innerText = '轉換結果：' + meta[mode].title;
+  col1Header.innerText = meta[mode].h1 + '（點擊複製）';
+  col2Header.innerText = meta[mode].h2 + '（點擊複製）';
+
+  if (lines.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#ef4444;">請先輸入座標</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '';
+  lines.forEach(line => {
+    const res = parseInput(line);
+    const tr = document.createElement('tr');
+    if (!res || res.err) {
+      tr.innerHTML = '<td>-</td><td>' + escapeHtml(line) + '</td><td colspan="2" style="color:#ef4444;">無法辨識格式</td>';
+    } else {
+      let c1 = '', c2 = '';
+      if (mode === 'DD') {
+        c1 = res.lon.toFixed(8);
+        c2 = res.lat.toFixed(8);
+      } else if (mode === 'DMM') {
+        const dmm = formatDMMTwoCols(res.lat, res.lon);
+        c1 = dmm.col1;
+        c2 = dmm.col2;
+      } else if (mode === 'TWD97') {
+        const twdObj = latLonToTWD97(res.lat, res.lon);
+        c1 = twdObj.x.toFixed(5);
+        c2 = twdObj.y.toFixed(5);
+      }
+
+      tr.className = 'data-row';
+      tr.innerHTML =
+        '<td><span class="tag">' + res.label + '</span></td>' +
+        '<td>' + escapeHtml(line.trim()) + '</td>' +
+        '<td class="clickable c1" onclick="copyOne(this)">' + c1 + '</td>' +
+        '<td class="clickable c2" onclick="copyOne(this)">' + c2 + '</td>';
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve, reject) => {
+    const area = document.createElement('textarea');
+    area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.focus(); area.select();
+    try { const ok = document.execCommand('copy'); document.body.removeChild(area); ok ? resolve() : reject(); }
+    catch (e) { document.body.removeChild(area); reject(e); }
+  });
+}
+function copyOne(td) {
+  const txt = td.innerText;
+  copyText(txt).then(() => showMsg('已複製：' + txt)).catch(() => showMsg('複製失敗，請長按選取文字'));
+}
+
+function copyResultsTwoCols() {
+  const rows = document.querySelectorAll('#outBody tr.data-row');
+  if (rows.length === 0) {
+    showMsg('目前沒有可複製的結果');
+    return;
+  }
+  const out = [...rows].map(r => {
+    const c1 = r.querySelector('.c1').innerText;
+    const c2 = r.querySelector('.c2').innerText;
+    return c1 + '\t' + c2;
+  });
+  copyText(out.join('\n')).then(() => showMsg('已複製 ' + out.length + ' 列雙欄數據，可直接貼進 Excel 兩欄！')).catch(() => showMsg('複製失敗，請改用逐欄選取'));
+}
+
+function showMsg(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+
+function fillDemo() {
+  document.getElementById('inputBox').value =
+    "120.7149408 24.06551106\n" +
+    "24°03.93066'N 120°42.89645'E\n" +
+    "221012.24000\t2662307.72000";
+}
+
+function clearBox() {
+  document.getElementById('inputBox').value = '';
+  document.getElementById('targetLabel').innerText = '轉換結果';
+  document.getElementById('col1Header').innerText = '欄位 1（點擊可單格複製）';
+  document.getElementById('col2Header').innerText = '欄位 2（點擊可單格複製）';
+  document.getElementById('outBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8;">請輸入座標並點選上方任一轉換按鈕</td></tr>';
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+
+<script>
+// 首次連線載入後，將工具與必要檔案快取，供離線使用
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('離線功能註冊失敗', err)));
+}
+</script>
+</body>
+</html>
